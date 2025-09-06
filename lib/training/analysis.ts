@@ -34,11 +34,42 @@ export class TrainingAnalyzer {
   private activities: StravaActivity[];
 
   constructor(activities: StravaActivity[]) {
+    // Filter to only include road runs, excluding trail runs and other non-road activities
+    const originalCount = activities.length;
     this.activities = activities.filter(activity => 
-      (activity.sport_type === 'Run' || activity.sport_type === 'TrailRun' || activity.type === 'Run' || activity.type === 'TrailRun') && 
+      (activity.sport_type === 'Run' || activity.type === 'Run') && 
+      activity.sport_type !== 'TrailRun' && 
+      activity.type !== 'TrailRun' &&
       activity.distance > 0 && 
-      activity.moving_time > 0
+      activity.moving_time > 0 &&
+      this.isRoadRun(activity)
     );
+    
+    const filteredCount = this.activities.length;
+    const excludedCount = originalCount - filteredCount;
+    
+    if (excludedCount > 0) {
+      console.log(`Filtered out ${excludedCount} trail/non-road activities. Using ${filteredCount} road runs for pace analysis.`);
+    }
+  }
+
+  private isRoadRun(activity: StravaActivity): boolean {
+    // Filter out trail runs and other non-road activities based on name and elevation
+    const name = activity.name.toLowerCase();
+    const isTrailRun = name.includes('trail') || 
+                       name.includes('mountain') || 
+                       name.includes('hiking') ||
+                       name.includes('off-road') ||
+                       name.includes('cross country') ||
+                       name.includes('xc') ||
+                       name.includes('trail run');
+    
+    // Also filter out activities with very high elevation gain relative to distance
+    // (indicating trail/mountain running) - more than 200ft elevation gain per mile
+    const elevationGainPerMile = activity.total_elevation_gain / this.metersToMiles(activity.distance);
+    const isHighElevation = elevationGainPerMile > 200;
+    
+    return !isTrailRun && !isHighElevation;
   }
 
   analyze(): TrainingAnalysis {

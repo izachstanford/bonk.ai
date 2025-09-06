@@ -71,6 +71,10 @@ export class AnthropicClient {
 
   constructor() {
     this.client = anthropic;
+    console.log('AnthropicClient initialized:', {
+      hasApiKey: !!process.env.ANTHROPIC_API_KEY,
+      apiKeyLength: process.env.ANTHROPIC_API_KEY?.length || 0
+    });
   }
 
   async generateTrainingPlan(data: PlanGenerationPromptData): Promise<AIGeneratedPlan> {
@@ -98,7 +102,16 @@ export class AnthropicClient {
       return this.validateAndFormatPlan(planData, data);
       
     } catch (error) {
-      console.error('Anthropic API error:', error);
+      console.error('Anthropic API error:', {
+        error: error,
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+        data: {
+          raceDistance: data.raceDistance,
+          hasStravaAnalysis: !!data.stravaAnalysis,
+          hasTargetTime: !!data.targetTime
+        }
+      });
       throw new Error('Failed to generate training plan with AI');
     }
   }

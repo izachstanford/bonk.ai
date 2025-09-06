@@ -19,6 +19,12 @@ class StravaClient {
     this.clientId = process.env.STRAVA_CLIENT_ID || '';
     this.clientSecret = process.env.STRAVA_CLIENT_SECRET || '';
     this.redirectUri = `${process.env.NEXTAUTH_URL}/api/auth/callback`;
+    
+    console.log('StravaClient initialized:', {
+      clientId: this.clientId,
+      clientSecretLength: this.clientSecret.length,
+      redirectUri: this.redirectUri
+    });
   }
 
   private async makeRequest(url: string, options: RequestInit = {}) {
@@ -32,6 +38,13 @@ class StravaClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
+      console.error('Strava API Error:', {
+        status: response.status,
+        statusText: response.statusText,
+        errorData: JSON.stringify(errorData, null, 2),
+        url,
+        body: options.body
+      });
       throw new StravaAPIError(
         response.status,
         errorData.message || `HTTP ${response.status}: ${response.statusText}`
@@ -64,28 +77,45 @@ class StravaClient {
   }
 
   async exchangeCodeForTokens(code: string): Promise<StravaTokenResponse> {
+    const formData = new URLSearchParams({
+      client_id: this.clientId,
+      client_secret: this.clientSecret,
+      code,
+      grant_type: 'authorization_code',
+    });
+
+    console.log('Exchanging code for tokens:', {
+      client_id: this.clientId,
+      code: code.substring(0, 10) + '...',
+      grant_type: 'authorization_code',
+      url: `${STRAVA_OAUTH_URL}/token`
+    });
+
     const response = await this.makeRequest(`${STRAVA_OAUTH_URL}/token`, {
       method: 'POST',
-      body: JSON.stringify({
-        client_id: this.clientId,
-        client_secret: this.clientSecret,
-        code,
-        grant_type: 'authorization_code',
-      }),
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formData.toString(),
     });
 
     return response as StravaTokenResponse;
   }
 
   async refreshAccessToken(refreshToken: string): Promise<StravaTokenResponse> {
+    const formData = new URLSearchParams({
+      client_id: this.clientId,
+      client_secret: this.clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token',
+    });
+
     const response = await this.makeRequest(`${STRAVA_OAUTH_URL}/token`, {
       method: 'POST',
-      body: JSON.stringify({
-        client_id: this.clientId,
-        client_secret: this.clientSecret,
-        refresh_token: refreshToken,
-        grant_type: 'refresh_token',
-      }),
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formData.toString(),
     });
 
     return response as StravaTokenResponse;

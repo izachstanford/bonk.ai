@@ -11,7 +11,7 @@ export async function GET() {
     const cookieStore = await cookies();
     cookieStore.set('oauth_state', state, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: false, // Set to false for localhost development
       sameSite: 'lax',
       maxAge: 600, // 10 minutes
       path: '/',

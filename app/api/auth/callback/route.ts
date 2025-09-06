@@ -26,6 +26,12 @@ export async function GET(request: NextRequest) {
     const cookieStore = await cookies();
     const storedState = cookieStore.get('oauth_state')?.value;
     
+    console.log('OAuth callback state check:', { 
+      stored: storedState, 
+      received: state,
+      match: storedState === state 
+    });
+    
     if (!storedState || storedState !== state) {
       console.error('State mismatch:', { stored: storedState, received: state });
       return NextResponse.redirect(
